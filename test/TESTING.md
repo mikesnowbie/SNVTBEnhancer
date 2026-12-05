@@ -18,26 +18,25 @@ npm install
 
 This installs Playwright and its Edge browser driver. Run once per machine (or after pulling a new version).
 
-**2. Create your local board config**
+**2. Choose a board at run time**
 
-Board URLs are not stored in source — they contain ServiceNow system IDs specific to your instance and must never be committed.
+Board URLs are never stored in source. `npm run test:assert` and `npm run test:explore` both start with `test/run-live.js`, which asks for the board URL before Edge opens:
 
-Copy the example template and fill in your own board URLs:
+```
+Which ServiceNow board should the tests run against?
+Paste the full board URL (https://<instance>.service-now.com/...).
+Board URL:
+```
+
+Paste any VTB board URL, on any instance you can sign in to. The answer is saved in `test-local/config.json` (gitignored) and offered as the default next time, so you can press Enter to reuse it.
+
+To run without the prompt, set the board yourself:
 
 ```bash
-mkdir -p test-local
-cp test/config.example.json test-local/config.json
+SNVTB_BOARD_URL="https://YOUR-INSTANCE.service-now.com/..." npm run test:assert
 ```
 
-Then edit `test-local/config.json`:
-
-```json
-{
-  "testingBoardUrl": "https://YOUR-INSTANCE.service-now.com/now/nav/..."
-}
-```
-
-`testingBoardUrl` is used by both the assertion test cases and the explore script. `test-local/` is gitignored entirely, so `config.json` will never be committed.
+When there is no terminal to answer (an agent or CI), the harness refuses to start unless `SNVTB_BOARD_URL` is set. It never silently reuses the saved board.
 
 **3. Prime the Edge profile**
 
@@ -120,11 +119,11 @@ The split is intentional: everything in `test/` is source that any future sessio
 
 ## Board Configuration
 
-The board URL lives in `test-local/config.json` under the `testingBoardUrl` key (created during First-time Setup). `test/helpers.js` reads that file when it loads and exposes the value as the exported `BOARD_URL` constant, which both the assertion tests and `test/explore.js` use.
+`test/run-live.js` resolves the board (from `SNVTB_BOARD_URL` or the prompt) and passes it to Playwright or `test/explore.js` in `SNVTB_BOARD_URL`. `test/helpers.js` exposes it as the exported `BOARD_URL` constant and throws if it is missing, so running `npx playwright test` directly needs the variable set.
 
-**Never commit a board ID or board-specific output file.** Board IDs are ServiceNow system IDs that identify real boards in your instance. `test-local/` is gitignored in its entirety, so `config.json` and everything under `test-local/output/` stay off GitHub.
+**Never commit a board URL, instance name, or board-specific output file.** `test-local/` is gitignored in its entirety, so `config.json` and everything under `test-local/output/` stay off GitHub.
 
-To point the harness at a different board — for example a larger board with more columns — edit `testingBoardUrl` in `test-local/config.json`. No source files need to change.
+To point the harness at a different board, paste a different URL at the prompt. No files need to change.
 
 ## Adding a New Test Case
 
@@ -142,7 +141,7 @@ To point the harness at a different board — for example a larger board with mo
 
 **Login prompt on every run** — The profile wasn't primed or the session expired. Run `npm run test:explore`, sign in when the window opens, wait for the board to load, then close.
 
-**Tests time out on board load** — The board may have been deleted or `testingBoardUrl` is wrong. Update `testingBoardUrl` in `test-local/config.json` to a working VTB board URL.
+**Tests time out on board load:** the board may have been deleted or the URL is wrong. Run again and paste a working VTB board URL at the prompt.
 
 **All cards show "not enhanced"** — The extension content script may not be running. Check `edge://extensions/` to confirm the extension is enabled and that the board URL matches `*://*.service-now.com/*vtb.do*` or `*://*.service-now.com/*agile_board.do*`.
 

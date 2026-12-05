@@ -6,22 +6,18 @@ import fs from 'fs';
 const EXTENSION_PATH = path.resolve(fileURLToPath(import.meta.url), '../..');
 const USER_DATA_DIR  = path.resolve(fileURLToPath(import.meta.url), '../../test-local/.edge-profile');
 
-// The board URL lives in test-local/config.json — gitignored, never committed.
-// Copy test/config.example.json to test-local/config.json and fill in your board URL.
-const CONFIG_PATH = path.resolve(fileURLToPath(import.meta.url), '../../test-local/config.json');
-let testConfig;
-try {
-  testConfig = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-} catch {
+// The board is chosen at run time by test/run-live.js (npm run test:assert / test:explore),
+// which passes it in SNVTB_BOARD_URL. No instance name is stored in the repo.
+if (!process.env.SNVTB_BOARD_URL) {
   throw new Error(
-    'test-local/config.json not found.\n' +
-    'Copy test/config.example.json to test-local/config.json and fill in your board URL.\n' +
-    `Expected: ${CONFIG_PATH}`
+    'SNVTB_BOARD_URL is not set.\n' +
+    'Run the harness with `npm run test:assert` or `npm run test:explore` so it can ask for a board,\n' +
+    'or set SNVTB_BOARD_URL to the board URL yourself.'
   );
 }
 
 // Exported so explore.js and any test can reference the same board target.
-export const BOARD_URL = testConfig.testingBoardUrl;
+export const BOARD_URL = process.env.SNVTB_BOARD_URL;
 
 export async function launchEdge() {
   return chromium.launchPersistentContext(USER_DATA_DIR, {
