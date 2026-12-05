@@ -11,12 +11,16 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
 import readline from 'readline/promises';
+import { createRequire } from 'module';
 
 const ROOT        = path.resolve(fileURLToPath(import.meta.url), '../..');
 const CONFIG_PATH = path.join(ROOT, 'test-local/config.json');
+// Launch through the current Node binary, not npx: on Windows npx is a .cmd shim
+// that spawnSync cannot run without a shell.
+const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const MODES = {
-  assert:  ['npx', ['playwright', 'test', '--config=test/playwright.config.js']],
-  explore: ['node', ['test/explore.js']],
+  assert:  [PLAYWRIGHT_CLI, 'test', '--config=test/playwright.config.js'],
+  explore: ['test/explore.js'],
 };
 
 export function validateBoardUrl(value) {
@@ -98,8 +102,7 @@ async function main() {
     console.error(err.message);
     process.exit(2);
   }
-  const [command, args] = MODES[mode];
-  const result = spawnSync(command, [...args, ...extraArgs], {
+  const result = spawnSync(process.execPath, [...MODES[mode], ...extraArgs], {
     cwd: ROOT,
     stdio: 'inherit',
     env: { ...process.env, SNVTB_BOARD_URL: boardUrl },
