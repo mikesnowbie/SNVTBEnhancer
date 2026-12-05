@@ -77,11 +77,7 @@ npm run test:explore     # diagnostic: screenshot + DOM dump to test-local/outpu
 npm run test:assert      # run all assertion test cases (test/cases/)
 ```
 
-The board URL is stored in **`test-local/config.json`** (gitignored — never committed):
-
-```json
-{ "testingBoardUrl": "https://YOUR-INSTANCE.service-now.com/..." }
-```
+Both commands ask which board to run against before Edge opens (`test/run-live.js`). No instance name or board URL is stored in any tracked file. The last answer is remembered in the gitignored `test-local/config.json` and offered as the default. Set `SNVTB_BOARD_URL` to skip the prompt; an unattended run (no terminal) refuses to start without it, so an agent never silently reuses a saved board. Ask Mike which board to use before running the live suite.
 
 ### When to use each tool
 
@@ -89,13 +85,12 @@ The board URL is stored in **`test-local/config.json`** (gitignored — never co
 |---|---|
 | Investigating a new board layout, unfamiliar DOM structure, or debugging why an enhancement isn't rendering | `npm run test:explore` |
 | Verifying a bug fix or new feature works end-to-end | `npm run test:assert` |
-| Testing against a different board (e.g. `agile_board.do`) | Update `testingBoardUrl` in `test-local/config.json`, then run explore first, then assert |
+| Testing against a different board (e.g. `agile_board.do`) | Paste the other board URL at the prompt, then run explore first, then assert |
 
 ### First-time setup
 
 1. `npm install`
-2. `mkdir -p test-local && cp test/config.example.json test-local/config.json` — fill in your board URL
-3. `npm run test:explore` — sign in when Edge opens; close once the board loads; session is saved to `test-local/.edge-profile/`
+2. `npm run test:explore`: paste your board URL at the prompt, sign in when Edge opens, and close it once the board loads. The session is saved to `test-local/.edge-profile/`
 
 ### Adding a new test case
 

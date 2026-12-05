@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "echo \"Run: npm run test:explore  or  npm run test:assert\"",
-    "test:explore": "node test/explore.js",
-    "test:assert": "npx playwright test --config=test/playwright.config.js"
+    "test:explore": "node test/run-live.js explore",
+    "test:assert": "node test/run-live.js assert"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.0"
