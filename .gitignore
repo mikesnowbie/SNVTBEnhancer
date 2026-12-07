@@ -3,6 +3,15 @@
 # Building one locally is fine for manual testing but should never be committed.
 *.zip
 
+# ─── Secrets and signing keys ───────────────────────────────────────────────
+# Never commit credentials. Edge Add-ons API keys live in GitHub Actions secrets,
+# and a .pem from packing the extension locally is a private signing key.
+.env
+.env.*
+*.pem
+*.key
+*.crx
+
 # ─── Node / npm ──────────────────────────────────────────────────────────────
 # Installed packages — restored from package-lock.json via `npm install`.
 node_modules/
