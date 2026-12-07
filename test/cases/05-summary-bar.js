@@ -1,28 +1,17 @@
 // Verifies the SLE summary bar: #vtb-enhancer-sle-bar appears when SLE is
 // configured for the current board and is absent when SLE is disabled.
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame, boardId;
+let boardId;
 
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-  frame       = await helpers.waitForBoardEnhanced(vtbPage);
-
-  // Capture the board ID from the inner frame URL so we can write board-specific config
-  boardId = await frame.evaluate(() => {
-    const m = window.location.search.match(/[?&]sysparm_board=([^&]+)/);
-    return m ? m[1] : null;
-  });
+test.beforeAll(async ({ board }) => {
+  boardId = board.boardId;
   expect(boardId).toBeTruthy();
 });
 
-test.afterAll(async () => { await context.close(); });
-
-test('summary bar appears when SLE is enabled for this board', async () => {
+test('summary bar appears when SLE is enabled for this board', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.boards[boardId] = {
     sle: {
@@ -37,9 +26,7 @@ test('summary bar appears when SLE is enabled for this board', async () => {
     },
   };
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   // Summary bar is inserted by the content script into the inner VTB frame
   // (next to label.sn-navhub-title there), not the outer nav-shell page.
@@ -50,15 +37,13 @@ test('summary bar appears when SLE is enabled for this board', async () => {
   expect(barText).toMatch(/SLE/);
 });
 
-test('summary bar is absent when SLE is disabled', async () => {
+test('summary bar is absent when SLE is disabled', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.boards[boardId] = {
     sle: { enabled: false, days: 0 },
   };
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   await frame.waitForTimeout(3000);
   const barExists = await frame.$('#vtb-enhancer-sle-bar');

@@ -90,18 +90,25 @@ export async function getExtensionId(context) {
   );
 }
 
-export async function setConfig(context, extensionId, cfg) {
+export async function openOptionsPage(context, extensionId) {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options.html`);
-  await page.waitForFunction(() => typeof VTBShared !== 'undefined');
-  await page.evaluate(
-    config => new Promise(resolve => {
-      VTBShared.saveConfig(config, resolve);
-      setTimeout(resolve, 2000);
+  await page.waitForFunction(() => typeof chrome !== 'undefined' && !!chrome.storage?.sync);
+  return page;
+}
+
+// Writes straight to chrome.storage.sync rather than through VTBShared.saveConfig,
+// which swallows errors and never calls back on failure. Resolves once the write lands.
+export async function writeConfig(optionsPage, cfg) {
+  await optionsPage.evaluate(
+    config => new Promise((resolve, reject) => {
+      chrome.storage.sync.set({ vtbEnhancerConfig: config }, () => {
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+        else resolve();
+      });
     }),
     cfg
   );
-  await page.close();
 }
 
 // Sends the same VTB_POPUP_QUERY the toolbar popup uses and returns the
@@ -109,10 +116,8 @@ export async function setConfig(context, extensionId, cfg) {
 // page so chrome.tabs is available. The extension has no "tabs" permission,
 // so tab URLs are unreadable — instead we message every tab and take the one
 // frame that answers (only the inner board frame, which has a boardId, does).
-export async function queryPopup(context, extensionId) {
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html`);
-  const response = await page.evaluate(async () => {
+export async function queryPopupFrom(extensionPage) {
+  return extensionPage.evaluate(async () => {
     const tabs = await chrome.tabs.query({});
     for (const t of tabs) {
       const resp = await new Promise(resolve => {
@@ -125,6 +130,11 @@ export async function queryPopup(context, extensionId) {
     }
     return null;
   });
+}
+
+export async function queryPopup(context, extensionId) {
+  const page = await openOptionsPage(context, extensionId);
+  const response = await queryPopupFrom(page);
   await page.close();
   return response;
 }

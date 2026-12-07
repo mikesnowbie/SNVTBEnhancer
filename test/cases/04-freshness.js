@@ -1,26 +1,14 @@
 // Verifies freshness indicators: emoji siblings appear next to <sn-time-ago>
 // elements. Depends on ServiceNow populating timestamps on the board.
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame;
-
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-});
-
-test.afterAll(async () => { await context.close(); });
-
-test('freshness indicators appear when enableUpdateIndicator is true', async () => {
+test('freshness indicators appear when enableUpdateIndicator is true', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.defaultConfig.enableUpdateIndicator = true;
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const indicatorCount = await frame.evaluate(() =>
     document.querySelectorAll('.vtb-enhancer-update-indicator').length
@@ -39,16 +27,14 @@ test('freshness indicators appear when enableUpdateIndicator is true', async () 
   expect(indicatorCount).toBeGreaterThan(0);
 });
 
-test('freshness indicators are absent when enableUpdateIndicator is false', async () => {
+test('freshness indicators are absent when enableUpdateIndicator is false', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.defaultConfig.enableUpdateIndicator = false;
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   // Give the content script a moment to settle — then check nothing was added
-  await vtbPage.waitForTimeout(2000);
+  await board.page.waitForTimeout(2000);
 
   const indicatorCount = await frame.evaluate(() =>
     document.querySelectorAll('.vtb-enhancer-update-indicator').length
@@ -56,15 +42,13 @@ test('freshness indicators are absent when enableUpdateIndicator is false', asyn
   expect(indicatorCount).toBe(0);
 });
 
-test('fresh emoji matches configuration', async () => {
+test('fresh emoji matches configuration', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.defaultConfig.enableUpdateIndicator = true;
   cfg.defaultConfig.updateThresholdDays   = 9999; // every card is "fresh"
   cfg.defaultConfig.updateIndicator       = { freshEmoji: '🟢', staleEmoji: '🔴' };
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const timeAgoCount = await frame.evaluate(() =>
     document.querySelectorAll('sn-time-ago').length

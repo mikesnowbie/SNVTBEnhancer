@@ -99,7 +99,8 @@ ServiceNow VTB has several non-obvious rendering behaviours that have caused rea
 ```
 test/
   TESTING.md            ← this file
-  helpers.js            ← shared utilities (launchEdge, navigateToBoard, waitForBoardEnhanced, setConfig, queryPopup, …)
+  fixtures.js           ← shared `board` fixture: one Edge launch and one board load per run
+  helpers.js            ← shared utilities (launchEdge, navigateToBoard, waitForBoardEnhanced, writeConfig, queryPopup, …)
   playwright.config.js  ← testDir, testMatch, timeout, workers, reporter settings
   explore.js            ← diagnostic script for board investigation
   cases/                ← numbered assertion test files
@@ -128,12 +129,14 @@ To point the harness at a different board, paste a different URL at the prompt. 
 ## Adding a New Test Case
 
 1. Create `test/cases/NN-your-feature.js` (next number in sequence).
-2. Import helpers: `import { test, expect } from '@playwright/test'; import * as helpers from '../helpers.js';`
-3. Use `helpers.launchEdge()`, `helpers.waitForVtbPage(context)`, and `helpers.waitForBoardEnhanced(vtbPage)` to get a live board frame.
-4. Use `helpers.setConfig(context, extensionId, cfg)` + `vtbPage.reload()` to inject specific config before asserting.
-5. To assert on the toolbar popup's reported totals, use `helpers.queryPopup(context, extensionId)` (sends the real `VTB_POPUP_QUERY`).
-6. For features whose correctness depends on off-screen cards (freshness counts, lane restriction, totals), assert with cards present but `display:none` — that is where geometry-based logic historically failed. See `cases/07` and `cases/08`.
-7. Always call `context.close()` in `afterAll`.
+2. Import from the fixture: `import { test, expect } from '../fixtures.js'; import * as helpers from '../helpers.js';`
+3. Take the `board` fixture in each test (`async ({ board }) => { ... }`). It holds one Edge window and one loaded board for the whole run, plus `board.boardId` and `board.page`.
+4. Call `board.applyConfig(cfg)` to run with specific settings. It writes the config, reloads the board, and returns the enhanced inner frame. Call `board.useDefaults()` for default settings. Both skip the reload when the board already runs with those exact settings, so read-only checks share one load. Start every test from `helpers.defaultConfig()` so it does not depend on the order cases run in.
+5. To assert on the toolbar popup's reported totals, use `board.queryPopup()` (sends the real `VTB_POPUP_QUERY`).
+6. For features whose correctness depends on off-screen cards (freshness counts, lane restriction, totals), assert with cards present but `display:none`. That is where geometry-based logic historically failed. See `cases/07` and `cases/08`.
+7. Don't launch Edge or close the context in a case; the fixture owns both. When a test fails, Playwright starts a new worker, which relaunches Edge with default settings.
+
+Cases still run one at a time (`workers: 1`): they share one `chrome.storage.sync`, so parallel cases would overwrite each other's settings.
 
 ## Troubleshooting
 
