@@ -65,6 +65,7 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
   - **Major release**: edit `manifest.json` manually.
 - Commit the version bump as the first commit on the branch so it's clearly visible in the PR diff.
 - CI reads the version from `manifest.json` to name the release tag and zip files — if two PRs carry the same version the CI release step will fail, which is the intended signal to investigate.
+- The release runs only when a merge changes extension files (`manifest.json`, root `.js`/`.html` files other than `bump-version.js`, or `images/`). Dependabot, workflow, test and docs-only PRs skip it, so they need no version bump.
 
 ## Testing
 
