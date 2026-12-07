@@ -11,26 +11,19 @@
 // restriction at all — restricting to all lanes excludes nothing. Before the
 // fix the all-lanes run collapsed to roughly the visible-card count.
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame, boardId;
+let boardId;
 
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-  frame       = await helpers.waitForBoardEnhanced(vtbPage);
-  boardId = await frame.evaluate(() => {
-    const m = window.location.search.match(/[?&]sysparm_board=([^&]+)/);
-    return m ? m[1] : null;
-  });
+test.beforeAll(async ({ board }) => {
+  boardId = board.boardId;
   expect(boardId).toBeTruthy();
 });
 
-test.afterAll(async () => { await context.close(); });
+test('WIP-restricted freshness counts off-screen cards in the configured lanes', async ({ board }) => {
+  const frame = await board.useDefaults();
 
-test('WIP-restricted freshness counts off-screen cards in the configured lanes', async () => {
   // Discover every lane name on the board.
   const laneNames = await frame.evaluate(() => {
     const out = [];
@@ -61,19 +54,15 @@ test('WIP-restricted freshness counts off-screen cards in the configured lanes',
   // Run 1: freshness with no WIP restriction.
   const noRestrict = helpers.defaultConfig();
   noRestrict.boards[boardId] = { enableUpdateIndicator: true, enableWipLanes: false, wipLanes: [] };
-  await helpers.setConfig(context, extensionId, noRestrict);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  await helpers.waitForBoardEnhanced(vtbPage);
-  const unrestricted = await helpers.queryPopup(context, extensionId);
+  await board.applyConfig(noRestrict);
+  const unrestricted = await board.queryPopup();
   const unrestrictedTotal = unrestricted.freshCount + unrestricted.staleCount;
 
   // Run 2: freshness restricted to EVERY lane — must match the unrestricted run.
   const allLanes = helpers.defaultConfig();
   allLanes.boards[boardId] = { enableUpdateIndicator: true, enableWipLanes: true, wipLanes: laneNames };
-  await helpers.setConfig(context, extensionId, allLanes);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  await helpers.waitForBoardEnhanced(vtbPage);
-  const restricted = await helpers.queryPopup(context, extensionId);
+  await board.applyConfig(allLanes);
+  const restricted = await board.queryPopup();
   const restrictedTotal = restricted.freshCount + restricted.staleCount;
 
   // Restricting to all lanes excludes nothing, so the totals must be identical.

@@ -1,27 +1,17 @@
 // Verifies SLE breach indicators: sets SLE target to 1 day so virtually all
 // cards breach, then checks that the breach emoji and red border appear on badges.
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame, boardId;
+let boardId;
 
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-  frame       = await helpers.waitForBoardEnhanced(vtbPage);
-
-  boardId = await frame.evaluate(() => {
-    const m = window.location.search.match(/[?&]sysparm_board=([^&]+)/);
-    return m ? m[1] : null;
-  });
+test.beforeAll(async ({ board }) => {
+  boardId = board.boardId;
   expect(boardId).toBeTruthy();
 });
 
-test.afterAll(async () => { await context.close(); });
-
-test('breach emoji appears on badges when cards exceed SLE target', async () => {
+test('breach emoji appears on badges when cards exceed SLE target', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.boards[boardId] = {
     sle: {
@@ -36,9 +26,7 @@ test('breach emoji appears on badges when cards exceed SLE target', async () => 
     },
   };
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const results = await frame.evaluate(() =>
     [...document.querySelectorAll('[data-task-age-enhanced="true"]')]
@@ -65,15 +53,13 @@ test('breach emoji appears on badges when cards exceed SLE target', async () => 
   }
 });
 
-test('no breach indicators when SLE is disabled', async () => {
+test('no breach indicators when SLE is disabled', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.boards[boardId] = {
     sle: { enabled: false, days: 7 },
   };
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const hasBreachEmoji = await frame.evaluate(() =>
     [...document.querySelectorAll('[data-task-age-enhanced="true"]')]

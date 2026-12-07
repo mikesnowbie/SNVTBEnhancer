@@ -1,20 +1,10 @@
 // Verifies age-band color bucketing: sets a custom band config and checks
 // that each card's badge color matches the expected band for its age.
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame;
-
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-});
-
-test.afterAll(async () => { await context.close(); });
-
-test('cards receive the correct color for their age band', async () => {
+test('cards receive the correct color for their age band', async ({ board }) => {
   // Use distinctive, easy-to-assert colors so we can spot band mismatches clearly
   const customBands = [
     { maxDays: 10,   color: '#aaaaff' }, // blue   — 0–10d
@@ -23,9 +13,7 @@ test('cards receive the correct color for their age band', async () => {
   const cfg = helpers.defaultConfig();
   cfg.defaultConfig.ageBands = customBands;
 
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const results = await frame.evaluate(() =>
     [...document.querySelectorAll('[data-task-age-enhanced="true"]')].map(card => ({
@@ -50,10 +38,8 @@ test('cards receive the correct color for their age band', async () => {
   }
 });
 
-test('restores default colors after test', async () => {
-  await helpers.setConfig(context, extensionId, helpers.defaultConfig());
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+test('restores default colors after test', async ({ board }) => {
+  const frame = await board.useDefaults();
 
   const count = await frame.evaluate(() =>
     document.querySelectorAll('[data-task-age-enhanced="true"]').length

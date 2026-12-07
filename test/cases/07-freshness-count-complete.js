@@ -10,26 +10,13 @@
 // visible-only / scroll-dependent approach (the reason the old popup carried a
 // "scroll through all lanes for a complete total" qualifier, now removed).
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures.js';
 import * as helpers from '../helpers.js';
 
-let context, extensionId, vtbPage, frame;
-
-test.beforeAll(async () => {
-  context     = await helpers.launchEdge();
-  extensionId = await helpers.getExtensionId(context);
-  vtbPage     = await helpers.waitForVtbPage(context);
-  frame       = await helpers.waitForBoardEnhanced(vtbPage);
-});
-
-test.afterAll(async () => { await context.close(); });
-
-test('popup freshness total counts every in-DOM card without scrolling', async () => {
+test('popup freshness total counts every in-DOM card without scrolling', async ({ board }) => {
   const cfg = helpers.defaultConfig();
   cfg.defaultConfig.enableUpdateIndicator = true;
-  await helpers.setConfig(context, extensionId, cfg);
-  await vtbPage.reload({ waitUntil: 'networkidle' });
-  frame = await helpers.waitForBoardEnhanced(vtbPage);
+  const frame = await board.applyConfig(cfg);
 
   const timeAgoCount = await frame.evaluate(() =>
     document.querySelectorAll('sn-time-ago').length
@@ -53,7 +40,7 @@ test('popup freshness total counts every in-DOM card without scrolling', async (
   // The scenario only has teeth when some cards are virtual-scroll hidden.
   expect(dom.indicatorCount).toBeGreaterThan(0);
 
-  const popup = await helpers.queryPopup(context, extensionId);
+  const popup = await board.queryPopup();
   expect(popup).not.toBeNull();
 
   // The popup total must already equal every indicator drawn in the DOM —

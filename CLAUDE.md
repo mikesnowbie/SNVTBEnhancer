@@ -39,7 +39,8 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
 | `popup.html` / `popup.js` | Toolbar popup — board health dashboard and quick settings navigation |
 | `bump-version.js` | Node script that increments the patch version in `manifest.json`; runs in CI only |
 | `test/TESTING.md` | Full testing guide — setup, running tests, adding cases, troubleshooting |
-| `test/helpers.js` | Shared Playwright utilities: `launchEdge`, `navigateToBoard`, `waitForBoardEnhanced`, `setConfig` |
+| `test/fixtures.js` | Worker-scoped `board` fixture: one Edge launch and one board load shared by every test case |
+| `test/helpers.js` | Shared Playwright utilities: `launchEdge`, `navigateToBoard`, `waitForBoardEnhanced`, `writeConfig`, `queryPopup` |
 | `test/playwright.config.js` | Playwright config — testDir, timeout, single worker, HTML reporter |
 | `test/explore.js` | Diagnostic script: navigates to a board, captures screenshots, dumps DOM data to `test-local/output/` |
 | `test/cases/` | Numbered assertion test files (01–08); each covers one enhancement feature |
@@ -94,7 +95,7 @@ Both commands ask which board to run against before Edge opens (`test/run-live.j
 
 ### Adding a new test case
 
-Create `test/cases/NN-your-feature.js` (next number in sequence), import from `@playwright/test` and `../helpers.js`, use `helpers.launchEdge()` / `helpers.waitForBoardEnhanced()` / `helpers.setConfig()` / `helpers.queryPopup()`, and call `context.close()` in `afterAll`. See `test/TESTING.md` for the full pattern.
+Create `test/cases/NN-your-feature.js` (next number in sequence), import `test` and `expect` from `../fixtures.js` (not `@playwright/test`), and use the `board` fixture: `board.applyConfig(cfg)` or `board.useDefaults()` returns the enhanced board frame, and `board.queryPopup()` returns the popup's totals. Don't launch Edge or close the context in a case; the fixture owns both. See `test/TESTING.md` for the full pattern.
 
 When making changes, document what was manually verified (or which test cases passed) in the PR body.
 

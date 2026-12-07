@@ -1,20 +1,13 @@
 // Smoke test: verifies the core badge injection runs at all.
 // If this fails, all other tests will too — fix this first.
 
-import { test, expect } from '@playwright/test';
-import * as helpers from '../helpers.js';
+import { test, expect } from '../fixtures.js';
 
-let context, vtbPage, frame;
+let frame;
 
-test.beforeAll(async () => {
-  context = await helpers.launchEdge();
-  const extensionId = await helpers.getExtensionId(context);
-  await helpers.setConfig(context, extensionId, helpers.defaultConfig());
-  vtbPage = await helpers.waitForVtbPage(context);
-  frame   = await helpers.waitForBoardEnhanced(vtbPage);
+test.beforeAll(async ({ board }) => {
+  frame = await board.useDefaults();
 });
-
-test.afterAll(async () => { await context.close(); });
 
 test('at least one card is enhanced', async () => {
   const count = await frame.evaluate(() =>
