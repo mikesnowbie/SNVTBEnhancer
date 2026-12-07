@@ -15,8 +15,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+
+      # Dependabot and docs-only merges carry no new version, so releasing them
+      # would collide with the existing tag. Skip those; a duplicate tag still
+      # fails the run when extension files changed without a version bump.
+      - name: Check for extension file changes
+        id: changes
+        run: |
+          CHANGED=$(git diff --name-only HEAD^1 HEAD)
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -v '^bump-version\.js$' | grep -qE '^(manifest\.json|[^/]+\.(js|html)$|images/)'; then
+            echo "extension=true" >> $GITHUB_OUTPUT
+          else
+            echo "extension=false" >> $GITHUB_OUTPUT
+            echo "No extension files changed; skipping release."
+          fi
 
       - name: Check manifest has no dev-only match patterns
+        if: steps.changes.outputs.extension == 'true'
         run: |
           if grep -q 'localhost\|127\.0\.0\.1' manifest.json; then
             echo "ERROR: manifest.json contains localhost/127.0.0.1 match patterns."
@@ -25,10 +43,12 @@ jobs:
           fi
 
       - name: Get version
+        if: steps.changes.outputs.extension == 'true'
         id: version
         run: echo "version=$(node -p "require('./manifest.json').version")" >> $GITHUB_OUTPUT
 
       - name: Build Edge extension zip
+        if: steps.changes.outputs.extension == 'true'
         run: |
           zip snvtb-enhancer-edge-v${{ steps.version.outputs.version }}.zip \
             manifest.json \
@@ -38,6 +58,7 @@ jobs:
             -x "bump-version.js" "package*.json"
 
       - name: Create GitHub Release
+        if: steps.changes.outputs.extension == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
