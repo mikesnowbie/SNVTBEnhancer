@@ -8,7 +8,7 @@
     "test:assert": "node test/run-live.js assert"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.0"
+    "@playwright/test": "^1.65.2"
   },
   "license": "GPL-3.0"
 }
