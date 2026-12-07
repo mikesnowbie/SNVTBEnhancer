@@ -37,7 +37,7 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
 | `content.js` | Content script — injected into every matching ServiceNow VTB page |
 | `options.html` / `options.js` | Extension options UI (age bands, freshness threshold, emojis) |
 | `popup.html` / `popup.js` | Toolbar popup — board health dashboard and quick settings navigation |
-| `bump-version.js` | Node script that increments the patch version in `manifest.json`; runs in CI only |
+| `bump-version.js` | Node script that bumps the version in `manifest.json` and syncs it to `package.json` and `package-lock.json`; run locally at the start of a branch |
 | `test/TESTING.md` | Full testing guide — setup, running tests, adding cases, troubleshooting |
 | `test/fixtures.js` | Worker-scoped `board` fixture: one Edge launch and one board load shared by every test case |
 | `test/helpers.js` | Shared Playwright utilities: `launchEdge`, `navigateToBoard`, `waitForBoardEnhanced`, `writeConfig`, `queryPopup` |
@@ -58,7 +58,7 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
 
 ## Version Management
 
-- Version is stored in `manifest.json`.
+- Version is stored in `manifest.json`. `bump-version.js` copies it into `package.json` and `package-lock.json`, so edit all three if you ever set it by hand.
 - Use `bump-version.js` locally when creating a branch, before making any other changes:
   - **Bug fix / minor tweak** (patch bump): `node bump-version.js`
   - **New feature** (minor bump): `node bump-version.js --minor`
