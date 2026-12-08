@@ -4,15 +4,15 @@ SNVTB Enhancer is a personal project I started to learn how to build software wi
 
 ## The problem
 
-I built it for agile coaches who wanted Kanban flow metrics on their ServiceNow Visual Task Boards. The first one they asked for was work item age: how long each card has been in progress. ServiceNow does not show it on the card.
+My target users are agile coaches who wanted Kanban flow metrics on their ServiceNow Visual Task Boards. They are the people I built it for, and their feedback has shaped it ever since. The first metric they asked for was work item age: how long each card has been in progress. ServiceNow does not show it on the card.
 
 We tried custom fields, Flow Designer, SLA definitions, manual labels and separate reports first. Each one either customized the platform beyond its standard configuration or kept the age off the card. Then I had the idea to do it in the browser instead: an Edge extension that reads the board and draws the age on each card, with no change to ServiceNow at all.
 
 ## From prototype to store
 
-- **March 2025, the prototype.** I wrote the first prompt and had a working prototype in about an hour, with ChatGPT as coauthor and mentor. I iterated on it with early users before it had a repository: finding the right element on the page, placing the badge, handling errors.
+- **March 2025, the prototype.** I wrote the first prompt, pasted the code ChatGPT gave me into VS Code, tested it, and had a working prototype in about an hour. I kept iterating that way with the first agile coaches using it, before it had a repository: finding the right element on the page, placing the badge, handling errors.
 - **March 2025, the repository.** The [first code commit](https://github.com/mikesnowbie/SNVTBEnhancer/commit/74e13d0) on 2025-03-06 added what already worked. The first feature request from a user, [custom day ranges and colors](https://github.com/mikesnowbie/SNVTBEnhancer/issues/1), was opened on 2025-03-11 and closed two days later.
-- **2025 and 2026, the feedback loop.** Coaches told me what they needed, and I turned their feedback into issues. Each became a feature:
+- **2025 and 2026, the feedback loop.** The agile coaches using it told me what they needed, and I turned their requests into issues. Each became a feature:
 
 | Issue | Request | Shipped |
 | --- | --- | --- |
@@ -36,16 +36,17 @@ Partner Center counts a weekly user as an Edge browser that opened the extension
 
 ## The tools, in order
 
-Each tool shows up in the history:
+I wrote it alone, with three generations of AI coding tools:
 
-1. **ChatGPT** (March 2025): the prototype and first version, before the repository.
-2. **GitHub Copilot Autofix** (August 2025): code scanning flagged a prototype-pollution risk, and the [fix](https://github.com/mikesnowbie/SNVTBEnhancer/commit/ce9503e) is co-authored by Copilot Autofix.
-3. **Codex** (August to December 2025): 12 Codex branches merged as pull requests, from [#5](https://github.com/mikesnowbie/SNVTBEnhancer/pull/5) to [#18](https://github.com/mikesnowbie/SNVTBEnhancer/pull/18). They covered features, a bug hunt, and fixes to the release pipeline.
-4. **Claude Code** (May 2026 onward): 100 commits carry a Claude co-author line, starting on 2026-05-26. That day also added [`CLAUDE.md`](CLAUDE.md).
+1. **ChatGPT** (from March 2025): ChatGPT wrote blocks of code, and I pasted them into VS Code, tested them on a board, and committed what worked. That is how the prototype and the first version were built.
+2. **Codex** (August to December 2025): Codex worked on its own branches, and I reviewed and merged 12 of them as pull requests, from [#5](https://github.com/mikesnowbie/SNVTBEnhancer/pull/5) to [#18](https://github.com/mikesnowbie/SNVTBEnhancer/pull/18). They covered features, a bug hunt, and fixes to the release pipeline.
+3. **Claude Code** (May 2026 to now): Claude Code works in the repository under the rules in [`CLAUDE.md`](CLAUDE.md), which was added on 2026-05-26, the day of the first Claude co-authored commit. 100 commits carry a Claude co-author line.
+
+Once the code was on GitHub, code scanning also helped. In August 2025 it flagged a prototype-pollution risk, and the [fix](https://github.com/mikesnowbie/SNVTBEnhancer/commit/ce9503e) is co-authored by GitHub Copilot Autofix.
 
 ## How a change ships now
 
-1. **Request.** A GitHub issue, usually from coach feedback.
+1. **Request.** A GitHub issue, usually from an agile coach's request.
 2. **Plan.** I agree the approach with the agent before any code changes.
 3. **Branch.** The agent works on its own branch, and the first commit bumps the version.
 4. **Review.** I review the diff, and a separate review pass looks for bugs.

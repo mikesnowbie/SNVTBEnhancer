@@ -6,13 +6,25 @@ A Microsoft Edge extension (also compatible with Chrome) that adds four flow-met
 
 ---
 
-## Features
+## Contents
 
-- [Work Item Age Badges](#1-work-item-age-badges)
-- [Total Work in Progress](#2-total-work-in-progress)
-- [Last Updated Freshness Indicators](#3-last-updated-freshness-indicators)
-- [Service Level Expectation (SLE) Target](#4-service-level-expectation-sle-target)
-- [Board Health Dashboard (Popup)](#5-board-health-dashboard-popup)
+- [Features](#features)
+  - [Work Item Age Badges](#1-work-item-age-badges)
+  - [Total Work in Progress](#2-total-work-in-progress)
+  - [Last Updated Freshness Indicators](#3-last-updated-freshness-indicators)
+  - [Service Level Expectation (SLE) Target](#4-service-level-expectation-sle-target)
+  - [Board Health Dashboard (Popup)](#5-board-health-dashboard-popup)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [How this was built](#how-this-was-built)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Features
 
 The first four features are independently toggleable, configured per board through the extension options page, and fall back to global defaults when no board-specific override is set.
 
@@ -125,10 +137,6 @@ Clicking the extension icon in the Edge or Chrome toolbar opens a popup that sho
 
 ---
 
-## How this was built
-
-This is a personal project I started to learn how to build software with AI. The first working prototype took about an hour with ChatGPT. Since then it has grown through coach feedback and three generations of AI coding tools (Copilot Autofix, Codex, and Claude Code) to more than 100 weekly users. A Playwright suite tests it against live boards, and every merge builds a GitHub release automatically. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
-
 ## Requirements
 
 ### Work Item Age Badges
@@ -206,6 +214,12 @@ Changes take effect the next time you load a VTB page.
 - Confirm the extension is enabled in `edge://extensions/`.
 - Check the browser console (`F12` → **Console**) for errors.
 - The extension only runs on URLs matching `*://*.service-now.com/*vtb.do*`.
+
+---
+
+## How this was built
+
+This is a personal project I started to learn how to build software with AI. I built it for agile coaches, its primary users, who wanted Kanban flow metrics on their boards, and their feature requests have driven it ever since. The first version came from ChatGPT: I pasted its code into VS Code, tested it, and had a working prototype in about an hour. I later moved to Codex, and I now build with Claude Code. It has grown to more than 100 weekly users, a Playwright suite tests it against live boards, and every merge builds a GitHub release automatically. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
 
 ---
 
