@@ -125,6 +125,10 @@ Clicking the extension icon in the Edge or Chrome toolbar opens a popup that sho
 
 ---
 
+## How this was built
+
+This is a personal project I started to learn how to build software with AI. The first working prototype took about an hour with ChatGPT. Since then it has grown through coach feedback and three generations of AI coding tools (Copilot Autofix, Codex, and Claude Code) to more than 100 weekly users. A Playwright suite tests it against live boards, and every merge builds a GitHub release automatically. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
+
 ## Requirements
 
 ### Work Item Age Badges
