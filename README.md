@@ -1,6 +1,6 @@
 # ServiceNow Visual Task Board Enhancer
 
-A Microsoft Edge extension (also compatible with Chrome) that adds four flow-metric features to ServiceNow Visual Task Boards: work item age badges, total work in progress tracking, last-updated freshness indicators, and service level expectation target monitoring.
+A Microsoft Edge extension (also compatible with Chrome) that adds four flow-metric features to ServiceNow Visual Task Boards: work item age badges, total work in progress tracking, last-updated freshness indicators, and service level expectation target monitoring. A toolbar popup sums them up in a board health dashboard.
 
 ![ServiceNow VTB with all four features active](images/screenshot-board-overview.png)
 
@@ -133,7 +133,7 @@ Clicking the extension icon in the Edge or Chrome toolbar opens a popup that sho
 - **Export This Board's Config** — downloads a JSON file of the current board's settings for backup or sharing
 - **Copy link to this extension** — copies the Edge Add-ons Store URL to the clipboard for easy sharing
 
-> **Note on freshness counts:** ServiceNow loads lane content progressively as you scroll. The popup accumulates freshness counts as each lane becomes visible, so the total may be incomplete until you have scrolled through all lanes. A note in the Freshness section reminds you of this.
+> **Note on large boards:** The popup counts every card on the board, including cards in lanes you have not scrolled to. On a very large or slow board, ServiceNow may not have loaded every card yet. When that happens, the popup shows "Showing X of Y cards" at the top, and its totals stay partial until the remaining cards load.
 
 ---
 
@@ -213,7 +213,7 @@ Changes take effect the next time you load a VTB page.
 
 - Confirm the extension is enabled in `edge://extensions/`.
 - Check the browser console (`F12` → **Console**) for errors.
-- The extension only runs on URLs matching `*://*.service-now.com/*vtb.do*`.
+- The extension only runs on URLs matching `*://*.service-now.com/*vtb.do*` or `*://*.service-now.com/*agile_board.do*`.
 
 ---
 
