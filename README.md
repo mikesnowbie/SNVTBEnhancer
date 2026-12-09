@@ -1,18 +1,30 @@
 # ServiceNow Visual Task Board Enhancer
 
-A Microsoft Edge extension (also compatible with Chrome) that adds four flow-metric features to ServiceNow Visual Task Boards: work item age badges, total work in progress tracking, last-updated freshness indicators, and service level expectation target monitoring.
+A Microsoft Edge extension (also compatible with Chrome) that adds four flow-metric features to ServiceNow Visual Task Boards: work item age badges, total work in progress tracking, last-updated freshness indicators, and service level expectation target monitoring. A toolbar popup sums them up in a board health dashboard.
 
 ![ServiceNow VTB with all four features active](images/screenshot-board-overview.png)
 
 ---
 
-## Features
+## Contents
 
-- [Work Item Age Badges](#1-work-item-age-badges)
-- [Total Work in Progress](#2-total-work-in-progress)
-- [Last Updated Freshness Indicators](#3-last-updated-freshness-indicators)
-- [Service Level Expectation (SLE) Target](#4-service-level-expectation-sle-target)
-- [Board Health Dashboard (Popup)](#5-board-health-dashboard-popup)
+- [Features](#features)
+  - [Work Item Age Badges](#1-work-item-age-badges)
+  - [Total Work in Progress](#2-total-work-in-progress)
+  - [Last Updated Freshness Indicators](#3-last-updated-freshness-indicators)
+  - [Service Level Expectation (SLE) Target](#4-service-level-expectation-sle-target)
+  - [Board Health Dashboard (Popup)](#5-board-health-dashboard-popup)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [How this was built](#how-this-was-built)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Features
 
 The first four features are independently toggleable, configured per board through the extension options page, and fall back to global defaults when no board-specific override is set.
 
@@ -121,7 +133,7 @@ Clicking the extension icon in the Edge or Chrome toolbar opens a popup that sho
 - **Export This Board's Config** — downloads a JSON file of the current board's settings for backup or sharing
 - **Copy link to this extension** — copies the Edge Add-ons Store URL to the clipboard for easy sharing
 
-> **Note on freshness counts:** ServiceNow loads lane content progressively as you scroll. The popup accumulates freshness counts as each lane becomes visible, so the total may be incomplete until you have scrolled through all lanes. A note in the Freshness section reminds you of this.
+> **Note on large boards:** The popup counts every card on the board, including cards in lanes you have not scrolled to. On a very large or slow board, ServiceNow may not have loaded every card yet. When that happens, the popup shows "Showing X of Y cards" at the top, and its totals stay partial until the remaining cards load.
 
 ---
 
@@ -201,7 +213,13 @@ Changes take effect the next time you load a VTB page.
 
 - Confirm the extension is enabled in `edge://extensions/`.
 - Check the browser console (`F12` → **Console**) for errors.
-- The extension only runs on URLs matching `*://*.service-now.com/*vtb.do*`.
+- The extension only runs on URLs matching `*://*.service-now.com/*vtb.do*` or `*://*.service-now.com/*agile_board.do*`.
+
+---
+
+## How this was built
+
+This is a personal project I started to learn how to build software with AI. I built it for agile coaches, its primary users, who wanted Kanban flow metrics on their boards, and their feature requests have driven it ever since. The first version came from ChatGPT: I pasted its code into VS Code, tested it, and had a working prototype in about an hour. I later moved to Codex, and I now build with Claude Code. It has grown to more than 100 weekly users, a Playwright suite tests it against live boards, every merge builds a GitHub release automatically, and a pipeline exists for direct publication to the Microsoft Edge Add-ons store. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
 
 ---
 
