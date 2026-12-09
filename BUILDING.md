@@ -39,8 +39,8 @@ Partner Center counts a weekly user as an Edge browser that opened the extension
 I wrote it with three generations of AI coding tools:
 
 1. **ChatGPT** (from March 2025): ChatGPT wrote blocks of code, and I pasted them into VS Code, tested them on a board, and committed what worked. That is how the prototype and the first version were built.
-2. **Codex** (August to December 2025): Codex worked on its own branches, and I reviewed and merged 12 of them as pull requests, from [#5](https://github.com/mikesnowbie/SNVTBEnhancer/pull/5) to [#18](https://github.com/mikesnowbie/SNVTBEnhancer/pull/18). They covered features, a bug hunt, and fixes to the release pipeline.
-3. **Claude Code** (May 2026 to now): Claude Code works in the repository under the rules in [`CLAUDE.md`](CLAUDE.md), which was added on 2026-05-26, the day of the first Claude co-authored commit. 100 commits carry a Claude co-author line.
+2. **Codex** (August to December 2025): Codex worked on its own branches, and I reviewed and merged pull requests from 12 of them, from [#5](https://github.com/mikesnowbie/SNVTBEnhancer/pull/5) to [#18](https://github.com/mikesnowbie/SNVTBEnhancer/pull/18). They covered features, a bug hunt, and fixes to the release pipeline.
+3. **Claude Code** (May 2026 to now): Claude Code works in the repository under the rules in [`CLAUDE.md`](CLAUDE.md), which was added on 2026-05-26, the day of the first Claude co-authored commit. More than 100 commits carry a Claude co-author line.
 
 Once the code was on GitHub, code scanning also helped. In August 2025 it flagged a prototype-pollution risk, and the [fix](https://github.com/mikesnowbie/SNVTBEnhancer/commit/ce9503e) is co-authored by GitHub Copilot Autofix.
 
