@@ -219,7 +219,7 @@ Changes take effect the next time you load a VTB page.
 
 ## How this was built
 
-This is a personal project I started to learn how to build software with AI. I built it for agile coaches, its primary users, who wanted Kanban flow metrics on their boards, and their feature requests have driven it ever since. The first version came from ChatGPT: I pasted its code into VS Code, tested it, and had a working prototype in about an hour. I later moved to Codex, and I now build with Claude Code. It has grown to more than 100 weekly users, a Playwright suite tests it against live boards, and every merge builds a GitHub release automatically. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
+This is a personal project I started to learn how to build software with AI. I built it for agile coaches, its primary users, who wanted Kanban flow metrics on their boards, and their feature requests have driven it ever since. The first version came from ChatGPT: I pasted its code into VS Code, tested it, and had a working prototype in about an hour. I later moved to Codex, and I now build with Claude Code. It has grown to more than 100 weekly users, a Playwright suite tests it against live boards, every merge builds a GitHub release automatically, and a pipeline exists for direct publication to the Microsoft Edge Add-ons store. [BUILDING.md](BUILDING.md) tells the full story, including a bug traced from guesswork to diagnosis.
 
 ---
 
