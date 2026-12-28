@@ -54,9 +54,9 @@ Once the code was on GitHub, code scanning also helped. In August 2025 it flagge
 6. **Pull request.** The agent opens it only after I confirm the tests passed.
 7. **Release.** Merging to `main` runs [GitHub Actions](.github/workflows/release.yaml), which builds the store package and creates a versioned GitHub release.
 
-## CLAUDE.md: the spec and the guardrails
+## AGENTS.md: the spec and the guardrails
 
-[`CLAUDE.md`](CLAUDE.md) is what every agent session reads first. It holds:
+[`AGENTS.md`](AGENTS.md) is what every agent session reads first. The rules started out in [`CLAUDE.md`](CLAUDE.md), which now just imports this file so Codex and Claude Code follow the same instructions. `AGENTS.md` holds:
 
 - **The rules:** never push to `main`, bump the version first, wait for my test results before opening a pull request, and add no dependencies.
 - **The architecture:** which file does what, and the five places code runs (content script, popup, options page, shared module, version script).
