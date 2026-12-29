@@ -32,6 +32,8 @@ The developer does not collect, sell, share, or transfer your data, and never us
 
 Removing the extension deletes the settings it saved in that browser. The reset button on the settings page clears a board's settings but keeps its name and lane names in the list.
 
+If you used version 1.3.6 or earlier, a copy of the settings you had when you updated also stays in Edge's extension storage. Reset doesn't clear that copy, but the extension stops using it for the board you reset. Removing the extension deletes it from that browser.
+
 ## Other services
 
 ServiceNow, Microsoft Edge Add-ons, and GitHub have their own privacy policies for your use of them.
