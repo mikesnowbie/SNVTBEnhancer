@@ -1,6 +1,6 @@
 # SNVTBEnhancer — Testing Guide
 
-The testing harness uses [Playwright](https://playwright.dev/) to drive a real Microsoft Edge browser with the extension loaded. There is no mocked environment — every test run connects to a live ServiceNow VTB board using your authenticated session.
+The testing harness uses [Playwright](https://playwright.dev/) to drive a real Microsoft Edge browser with the extension loaded. Except for the offline settings-storage suite, every test run connects to a live ServiceNow VTB board using your authenticated session.
 
 ## Prerequisites
 
@@ -62,6 +62,14 @@ npm run test:assert
 
 Runs every test case in `test/cases/` serially (one worker, one shared profile). Each case opens its own Edge window, navigates to the configured board, and makes assertions. The HTML report is written to `test-local/playwright-report/`.
 
+### Settings-storage tests (offline)
+
+```bash
+npm run test:storage
+```
+
+Runs `test/storage/storage.js` in headless Edge. It needs no board or sign-in: board pages are stubs, and each test uses its own temporary profile, so tests run in parallel. It covers migration from the v1.3.6 single-item format, more than 15 boards, and the error messages shown when a save fails.
+
 ### Exploration / diagnostics
 
 ```bash
@@ -104,6 +112,7 @@ test/
   playwright.config.js  ← testDir, testMatch, timeout, workers, reporter settings
   explore.js            ← diagnostic script for board investigation
   cases/                ← numbered assertion test files
+  storage/              ← offline settings-storage suite and its Playwright config
 ```
 
 ### Never committed (`test-local/` — gitignored entirely)

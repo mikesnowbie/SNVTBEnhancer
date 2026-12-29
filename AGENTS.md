@@ -11,7 +11,7 @@
 
 - Vanilla JavaScript — no build step, no bundler, no framework, no npm dependencies beyond the version bump script.
 - Manifest V3 (`manifest.json`).
-- `chrome.storage.sync` for persisting per-board and global configuration.
+- `chrome.storage.sync` for persisting per-board and global configuration. Sync storage allows 8,192 bytes per item and 102,400 in total, so `shared.js` keeps the defaults in `vtbEnhancerDefaults` and each board in `vtbEnhancerBoard:<boardId>`. `vtbEnhancerConfig` is the single item used up to v1.3.6: it is only read, as a fallback for boards without their own item. Never write or delete it without first copying the boards that exist only there.
 - The extension runs on URLs matching `*://*.service-now.com/*vtb.do*` and `*://*.service-now.com/*agile_board.do*`.
 
 ## ServiceNow VTB DOM Architecture (important gotchas)
@@ -44,6 +44,7 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
 | `test/playwright.config.js` | Playwright config — testDir, timeout, single worker, HTML reporter |
 | `test/explore.js` | Diagnostic script: navigates to a board, captures screenshots, dumps DOM data to `test-local/output/` |
 | `test/cases/` | Numbered assertion test files (01–08); each covers one enhancement feature |
+| `test/storage/` | Offline settings-storage suite (`npm run test:storage`); stub boards and temporary Edge profiles, no sign-in |
 | `test-local/` | Gitignored runtime dir: Edge profile (auth cookies), board config, screenshots, reports |
 
 ## Git & PR Workflow
@@ -69,7 +70,7 @@ These are non-obvious facts about how ServiceNow renders Visual Task Boards. The
 
 ## Testing
 
-The project has a **Playwright testing harness** that drives a real Microsoft Edge browser with the extension loaded against a live ServiceNow board. There is no mocked environment. See `test/TESTING.md` for the full guide.
+The project has a **Playwright testing harness** that drives a real Microsoft Edge browser with the extension loaded against a live ServiceNow board. The one exception is the settings-storage suite, which runs offline against stub board pages. See `test/TESTING.md` for the full guide.
 
 ### Quick reference
 
@@ -77,9 +78,10 @@ The project has a **Playwright testing harness** that drives a real Microsoft Ed
 npm install              # once per machine after pulling
 npm run test:explore     # diagnostic: screenshot + DOM dump to test-local/output/
 npm run test:assert      # run all assertion test cases (test/cases/)
+npm run test:storage     # settings-storage tests: offline, no board or sign-in needed
 ```
 
-Both commands ask which board to run against before Edge opens (`test/run-live.js`). No instance name or board URL is stored in any tracked file. The last answer is remembered in the gitignored `test-local/config.json` and offered as the default. Set `SNVTB_BOARD_URL` to skip the prompt; an unattended run (no terminal) refuses to start without it, so an agent never silently reuses a saved board. Ask Mike which board to use before running the live suite.
+The first two test commands ask which board to run against before Edge opens (`test/run-live.js`). No instance name or board URL is stored in any tracked file. The last answer is remembered in the gitignored `test-local/config.json` and offered as the default. Set `SNVTB_BOARD_URL` to skip the prompt; an unattended run (no terminal) refuses to start without it, so an agent never silently reuses a saved board. Ask Mike which board to use before running the live suite.
 
 ### When to use each tool
 
@@ -87,6 +89,7 @@ Both commands ask which board to run against before Edge opens (`test/run-live.j
 |---|---|
 | Investigating a new board layout, unfamiliar DOM structure, or debugging why an enhancement isn't rendering | `npm run test:explore` |
 | Verifying a bug fix or new feature works end-to-end | `npm run test:assert` |
+| Changing how settings are loaded, saved, or imported | `npm run test:storage` |
 | Testing against a different board (e.g. `agile_board.do`) | Paste the other board URL at the prompt, then run explore first, then assert |
 
 ### First-time setup

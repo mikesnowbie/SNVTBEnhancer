@@ -40,6 +40,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
   let fullConfig = null;
   let currentBoardId = null; // null means default config
+  let statusTimer = null;
+
+  function showStatus(message, durationMs) {
+    clearTimeout(statusTimer);
+    statusDiv.textContent = message;
+    statusDiv.classList.remove('error');
+    if (durationMs) {
+      statusTimer = setTimeout(() => { statusDiv.textContent = ''; }, durationMs);
+    }
+  }
+
+  function showError(message) {
+    showStatus(message);
+    statusDiv.classList.add('error');
+  }
+
+  function saveCurrent(successMessage, durationMs) {
+    const done = (error) => {
+      if (error) showError(error);
+      else showStatus(successMessage, durationMs);
+    };
+    if (currentBoardId) VTBShared.saveBoard(fullConfig, currentBoardId, done);
+    else VTBShared.saveDefaults(fullConfig, done);
+  }
 
   function renderWipLanes(boardId) {
     if (!boardId) {
@@ -445,14 +469,11 @@ document.addEventListener('DOMContentLoaded', function () {
     reader.onload = (e) => {
       const { error, config } = VTBShared.importBoardConfig(e.target.result, fullConfig, currentBoardId);
       if (error) {
-        statusDiv.textContent = error;
+        showError(error);
       } else {
         fullConfig = config;
         renderConfigToUI(VTBShared.resolveEffectiveConfig(fullConfig, currentBoardId));
-        VTBShared.saveConfig(fullConfig, () => {
-          statusDiv.textContent = 'Settings imported and saved.';
-          setTimeout(() => { statusDiv.textContent = ''; }, 3000);
-        });
+        saveCurrent('Settings imported and saved.', 3000);
       }
     };
     reader.readAsText(file);
@@ -507,7 +528,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (sleToggle.checked) {
         const rawSleDays = parseInt(sleDaysInput.value, 10);
         if (isNaN(rawSleDays) || rawSleDays < 1) {
-          statusDiv.textContent = 'SLE target must be greater than 0 when SLE is enabled.';
+          showError('SLE target must be greater than 0 when SLE is enabled.');
           sleDaysInput.focus();
           return;
         }
@@ -542,12 +563,7 @@ document.addEventListener('DOMContentLoaded', function () {
       fullConfig.defaultConfig.updateThresholdDays = thresholdValue;
       fullConfig.defaultConfig.updateIndicator = indicatorValue;
     }
-    VTBShared.saveConfig(fullConfig, function () {
-      statusDiv.textContent = 'Configuration saved.';
-      setTimeout(() => {
-        statusDiv.textContent = '';
-      }, 2000);
-    });
+    saveCurrent('Configuration saved.', 2000);
   });
 
   document.getElementById('resetBtn').addEventListener('click', () => {
@@ -569,16 +585,17 @@ document.addEventListener('DOMContentLoaded', function () {
       fullConfig.defaultConfig = VTBShared.cloneDefaultConfig();
     }
     renderConfigToUI(VTBShared.resolveEffectiveConfig(fullConfig, currentBoardId));
-    VTBShared.saveConfig(fullConfig, function () {
-      statusDiv.textContent = 'Configuration reset to default.';
-      setTimeout(() => {
-        statusDiv.textContent = '';
-      }, 2000);
-    });
+    saveCurrent('Configuration reset to default.', 2000);
   });
 
-  VTBShared.loadConfig(function (config) {
+  VTBShared.loadConfig(function (config, loadError) {
     fullConfig = config;
+    if (loadError) {
+      ['saveBtn', 'resetBtn', 'importBtn'].forEach((id) => {
+        document.getElementById(id).disabled = true;
+      });
+      showError(loadError);
+    }
     const urlParams = new URLSearchParams(window.location.search);
     const preselect = urlParams.get('board');
     if (preselect && fullConfig.boards[preselect]) {

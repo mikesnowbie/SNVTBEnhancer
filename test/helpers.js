@@ -97,16 +97,16 @@ export async function openOptionsPage(context, extensionId) {
   return page;
 }
 
-// Writes straight to chrome.storage.sync rather than through VTBShared.saveConfig,
-// which swallows errors and never calls back on failure. Resolves once the write lands.
+// Replaces all stored settings with cfg, one item per board as shared.js stores them.
+// Clears first so items left by an earlier case cannot override cfg.
 export async function writeConfig(optionsPage, cfg) {
   await optionsPage.evaluate(
-    config => new Promise((resolve, reject) => {
-      chrome.storage.sync.set({ vtbEnhancerConfig: config }, () => {
-        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-        else resolve();
-      });
-    }),
+    async config => {
+      const items = { vtbEnhancerDefaults: config.defaultConfig };
+      for (const [id, board] of Object.entries(config.boards)) items[`vtbEnhancerBoard:${id}`] = board;
+      await chrome.storage.sync.clear();
+      await chrome.storage.sync.set(items);
+    },
     cfg
   );
 }
