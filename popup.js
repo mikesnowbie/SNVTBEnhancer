@@ -5,6 +5,7 @@
   let currentTab = null;
   let currentBoardId = null;
   let fullConfig = null;
+  let configError = null;
 
   function escHtml(s) {
     return String(s)
@@ -187,8 +188,9 @@
   function queryContentScript() {
     if (!currentTab) return;
     setAreasLoading();
-    VTBShared.loadConfig(function (cfg) {
+    VTBShared.loadConfig(function (cfg, loadError) {
       fullConfig = cfg;
+      configError = loadError;
       const board = cfg.boards[currentBoardId];
       if (board && board.name) {
         document.getElementById('boardNameDisplay').textContent = board.name;
@@ -261,6 +263,10 @@
     importFileInput.addEventListener('change', function () {
       const file = importFileInput.files[0];
       if (!file) return;
+      if (configError) {
+        showImportStatus(configError, 'error');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function (e) {
         const { error, config } = VTBShared.importBoardConfig(e.target.result, fullConfig, currentBoardId);
@@ -268,8 +274,9 @@
           showImportStatus(error, 'error');
         } else {
           fullConfig = config;
-          VTBShared.saveConfig(fullConfig, function () {
-            showImportStatus('Config imported — reload the board to apply changes.', 'success');
+          VTBShared.saveBoard(fullConfig, currentBoardId, function (saveError) {
+            if (saveError) showImportStatus(saveError, 'error');
+            else showImportStatus('Config imported — reload the board to apply changes.', 'success');
           });
         }
       };

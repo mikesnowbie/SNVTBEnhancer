@@ -1,11 +1,12 @@
 {
   "name": "snvtb-enhancer",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "type": "module",
   "scripts": {
     "test": "echo \"Run: npm run test:explore  or  npm run test:assert\"",
     "test:explore": "node test/run-live.js explore",
-    "test:assert": "node test/run-live.js assert"
+    "test:assert": "node test/run-live.js assert",
+    "test:storage": "playwright test --config=test/storage/playwright.config.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

@@ -225,65 +225,132 @@ const VTBShared = (function () {
     };
   }
 
-  // Reads vtbEnhancerConfig from chrome.storage.sync, migrates old flat format,
-  // normalizes the structure, then calls callback(cfg). Uses defensive error
-  // handling (try/catch + chrome.runtime.lastError) to survive an invalidated
-  // extension context (e.g. extension reloaded during development). Falls back
-  // to localStorage in non-extension environments.
-  function loadConfig(callback) {
-    const fallback = { defaultConfig: cloneDefaultConfig(), boards: {} };
-    if (
-      typeof chrome !== 'undefined' &&
-      chrome.storage &&
-      chrome.storage.sync
-    ) {
-      try {
-        chrome.storage.sync.get({ vtbEnhancerConfig: fallback }, function (data) {
-          if (chrome.runtime.lastError) {
-            callback(normalizeConfigStructure(fallback));
-            return;
-          }
-          let cfg = data.vtbEnhancerConfig;
-          // Migrate old flat format { ageBands: [...] } → { defaultConfig: {...}, boards: {} }
-          if (cfg && cfg.ageBands) {
-            cfg = { defaultConfig: cfg, boards: {} };
-          }
-          callback(normalizeConfigStructure(cfg));
-        });
-      } catch (_) {
-        callback(normalizeConfigStructure(fallback));
-      }
-    } else {
-      try {
-        const stored = localStorage.getItem('vtbEnhancerConfig');
-        const cfg = stored ? JSON.parse(stored) : fallback;
-        callback(normalizeConfigStructure(cfg));
-      } catch (_) {
-        callback(normalizeConfigStructure(fallback));
-      }
+  // Sync storage allows 8,192 bytes per item, so the defaults and each board get
+  // their own item. LEGACY_KEY held everything in one item up to v1.3.6. It is
+  // never written or deleted: boards without their own item are still read from
+  // it, and it keeps devices that have not updated yet working.
+  const LEGACY_KEY = 'vtbEnhancerConfig';
+  const DEFAULTS_KEY = 'vtbEnhancerDefaults';
+  const BOARD_KEY_PREFIX = 'vtbEnhancerBoard:';
+
+  function describeStorageError(message) {
+    const text = String(message || '');
+    if (/QuotaBytesPerItem|QUOTA_BYTES_PER_ITEM/i.test(text)) {
+      return 'Not saved: these settings are too large for browser sync storage.';
     }
+    if (/QuotaBytes|QUOTA_BYTES|MaxItems|MAX_ITEMS/i.test(text)) {
+      return 'Not saved: browser sync storage is full.';
+    }
+    if (/MAX_WRITE_OPERATIONS|MaxWriteOperations/i.test(text)) {
+      return 'Not saved: too many changes in a short time. Wait a minute, then try again.';
+    }
+    return 'Not saved: the browser could not store the settings. Reload the page and try again.';
   }
 
-  // Writes cfg to chrome.storage.sync. Uses defensive error handling to survive
-  // an invalidated extension context. Falls back to localStorage.
-  function saveConfig(cfg, callback) {
-    if (
-      typeof chrome !== 'undefined' &&
-      chrome.storage &&
-      chrome.storage.sync
-    ) {
+  function hasSyncStorage() {
+    return typeof chrome !== 'undefined' && !!chrome.storage && !!chrome.storage.sync;
+  }
+
+  // Calls callback(failed, items) with every stored item. The try/catch covers an
+  // invalidated extension context (e.g. extension reloaded during development).
+  // Falls back to localStorage in non-extension environments.
+  function readItems(callback) {
+    if (hasSyncStorage()) {
       try {
-        chrome.storage.sync.set({ vtbEnhancerConfig: cfg }, () => {
-          if (chrome.runtime.lastError) return;
-          if (callback) callback();
+        chrome.storage.sync.get(null, (items) => {
+          const failed = !!chrome.runtime.lastError;
+          callback(failed, failed ? {} : items);
         });
       } catch (_) {
-        // Extension context invalidated (e.g. reloaded during development) — ignore.
+        callback(true, {});
       }
-    } else {
-      localStorage.setItem('vtbEnhancerConfig', JSON.stringify(cfg));
-      if (callback) callback();
+      return;
     }
+    const items = {};
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key === LEGACY_KEY || key === DEFAULTS_KEY || key.startsWith(BOARD_KEY_PREFIX))
+        .forEach((key) => { items[key] = JSON.parse(localStorage.getItem(key)); });
+    } catch (_) {
+      callback(true, {});
+      return;
+    }
+    callback(false, items);
+  }
+
+  // Writes one item, then calls callback(error), where error is null or a
+  // message that can be shown to the user.
+  function writeItem(key, value, callback) {
+    try {
+      if (hasSyncStorage()) {
+        chrome.storage.sync.set({ [key]: value }, () => {
+          const err = chrome.runtime.lastError;
+          callback(err ? describeStorageError(err.message) : null);
+        });
+        return;
+      }
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      callback(describeStorageError(err && err.message));
+      return;
+    }
+    callback(null);
+  }
+
+  // Combines the legacy item with the per-item settings, which take precedence.
+  function assembleConfig(items) {
+    let legacy = items[LEGACY_KEY];
+    // Oldest flat format { ageBands: [...] } held only the defaults.
+    if (legacy && legacy.ageBands) legacy = { defaultConfig: legacy };
+    const cfg = {
+      defaultConfig: items[DEFAULTS_KEY] || (legacy && legacy.defaultConfig),
+      boards: { ...(legacy && legacy.boards) },
+    };
+    Object.keys(items).forEach((key) => {
+      if (key.startsWith(BOARD_KEY_PREFIX)) {
+        cfg.boards[key.slice(BOARD_KEY_PREFIX.length)] = items[key];
+      }
+    });
+    return cfg;
+  }
+
+  // Calls callback(cfg, error). When error is set, cfg holds only the built-in
+  // defaults and must not be saved, or it would replace the real settings.
+  function loadConfig(callback) {
+    readItems((failed, items) => {
+      callback(
+        normalizeConfigStructure(assembleConfig(items)),
+        failed ? 'Saved settings could not be read. Reload the page and try again.' : null
+      );
+    });
+  }
+
+  function saveDefaults(cfg, callback) {
+    writeItem(DEFAULTS_KEY, cfg.defaultConfig, callback);
+  }
+
+  function saveBoard(cfg, boardId, callback) {
+    writeItem(BOARD_KEY_PREFIX + boardId, cfg.boards[boardId], callback);
+  }
+
+  // Records a board's name and lanes, writing only when they changed. Works on a
+  // fresh, un-normalized copy so it neither reverts settings saved since the page
+  // loaded nor pins inherited defaults onto the board.
+  function saveBoardInfo(boardId, name, lanes, callback) {
+    readItems((failed, items) => {
+      if (failed) {
+        callback(describeStorageError());
+        return;
+      }
+      const stored = assembleConfig(items).boards[boardId];
+      const board = stored && typeof stored === 'object' ? stored : {};
+      const nextLanes = lanes.length > 0 || !Array.isArray(board.lanes) ? lanes : board.lanes;
+      if (board.name === name && JSON.stringify(board.lanes) === JSON.stringify(nextLanes)) {
+        callback(null);
+        return;
+      }
+      writeItem(BOARD_KEY_PREFIX + boardId, { ...board, name, lanes: nextLanes }, callback);
+    });
   }
 
   // Builds the full board config export payload and triggers a JSON file download.
@@ -399,7 +466,9 @@ const VTBShared = (function () {
     normalizeConfigStructure,
     resolveEffectiveConfig,
     loadConfig,
-    saveConfig,
+    saveDefaults,
+    saveBoard,
+    saveBoardInfo,
     exportBoardConfig,
     importBoardConfig,
   };

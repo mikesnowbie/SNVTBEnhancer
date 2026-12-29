@@ -219,33 +219,17 @@
     return lanes;
   }
 
-  function updateBoardInfo(cfg) {
+  function updateBoardInfo(callback) {
     if (!boardId) return;
     // Prevent prototype pollution
     if (boardId === '__proto__' || boardId === 'constructor' || boardId === 'prototype') return;
     const label = document.querySelector('label.sn-navhub-title');
     if (!label) return;
-    const name = label.textContent.trim();
-    const discoveredLanes = discoverLanes();
-    if (!cfg.boards[boardId]) {
-      cfg.boards[boardId] = { name, lanes: discoveredLanes };
-      VTBShared.saveConfig(cfg);
-    } else {
-      let changed = false;
-      if (cfg.boards[boardId].name !== name) {
-        cfg.boards[boardId].name = name;
-        changed = true;
-      }
-      if (discoveredLanes.length > 0) {
-        cfg.boards[boardId].lanes = discoveredLanes;
-        changed = true;
-      }
-      if (changed) VTBShared.saveConfig(cfg);
-    }
+    VTBShared.saveBoardInfo(boardId, label.textContent.trim(), discoverLanes(), callback);
   }
 
   // Load config then run the main logic.
-  VTBShared.loadConfig(function (fullConfig) {
+  VTBShared.loadConfig(function (fullConfig, loadError) {
     const config = VTBShared.resolveEffectiveConfig(fullConfig, boardId);
     let boardLoaded = false;
     // Freshness counters accumulated as indicators are drawn (including virtual-scroll
@@ -260,8 +244,12 @@
       (config.sle && config.sle.enabled !== false && config.sle.days > 0 && config.sle.showSummary !== false) ||
       (config.totalWip && config.totalWip.enabled === true && Array.isArray(config.totalWip.lanes) && config.totalWip.lanes.length > 0);
     // --- Utility Functions ---
-    function showDebugMessage(msg) {
+    let debugMessage = null;
+
+    function showDebugMessage(msg, durationMs = 3000) {
+      if (debugMessage) debugMessage.remove();
       const div = document.createElement('div');
+      debugMessage = div;
       div.textContent = msg;
       Object.assign(div.style, {
         position: 'fixed',
@@ -275,7 +263,11 @@
         fontSize: '14px',
       });
       document.body.appendChild(div);
-      setTimeout(() => div.remove(), 3000);
+      setTimeout(() => div.remove(), durationMs);
+    }
+
+    function showStorageError(error) {
+      showDebugMessage(`VTB Enhancer: ${error}`, 8000);
     }
 
     function trackFreshness(card, newState) {
@@ -1285,7 +1277,9 @@
     function init() {
       waitForBoardLoad(() => {
         boardLoaded = true;
-        updateBoardInfo(fullConfig);
+        if (!loadError) {
+          updateBoardInfo((error) => { if (error) showStorageError(error); });
+        }
         if (!config.enableAgeBadge && !config.enableUpdateIndicator && !anySummaryActive) {
           showDebugMessage('VTB Enhancer disabled for this board (all toggles off)');
           return;
@@ -1298,7 +1292,8 @@
         const indicatorMessage = config.enableUpdateIndicator
           ? 'Freshness indicator on'
           : 'Freshness indicator off';
-        showDebugMessage(`${ageMessage}; ${indicatorMessage}`);
+        if (loadError) showStorageError(loadError);
+        else showDebugMessage(`${ageMessage}; ${indicatorMessage}`);
         observeCards();
       });
     }
