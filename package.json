@@ -9,7 +9,7 @@
     "test:storage": "playwright test --config=test/storage/playwright.config.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2"
+    "@playwright/test": "^1.66.1"
   },
   "license": "GPL-3.0"
 }
